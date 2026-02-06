@@ -1,0 +1,167 @@
+DOCUMENTAÇÃO DAS ROTAS DA API - VEÍCULOS IA
+Base URL: https://api.gafaspremium.com
+
+═══════════════════════════════════════════════════════════════════════════════
+
+1. UPLOAD DE IMAGEM
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Endpoint: POST https://api.gafaspremium.com/upload
+
+Headers:
+  Content-Type: multipart/form-data
+
+Body (Form Data):
+  - imagem (file): Arquivo de imagem (jpg, png, jpeg, gif, webp)
+    Tamanho máximo: 16MB
+
+Resposta de Sucesso (200):
+{
+  "sucesso": true,
+  "link": "https://api.gafaspremium.com/images/uuid.jpg",
+  "filename": "uuid.jpg"
+}
+
+Resposta de Erro (400):
+{
+  "erro": "Nenhuma imagem enviada"
+}
+ou
+{
+  "erro": "Tipo de arquivo não permitido"
+}
+
+═══════════════════════════════════════════════════════════════════════════════
+
+2. ANALISAR VEÍCULO
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Endpoint: POST https://api.gafaspremium.com/analisar
+
+Headers:
+  Content-Type: application/json
+
+Body (JSON):
+{
+  "modelo": "Honda Civic",
+  "ano": "2020",
+  "imagens": [
+    "https://api.gafaspremium.com/images/uuid1.jpg",
+    "https://api.gafaspremium.com/images/uuid2.jpg"
+  ],
+  "observacoes": "Veículo em bom estado, algumas marcas de uso"
+}
+
+Campos Obrigatórios:
+  - modelo (string): Modelo completo do veículo
+  - ano (string): Ano do veículo
+  - imagens (array): Array com pelo menos um link de imagem (links da rota /upload)
+
+Campos Opcionais:
+  - observacoes (string): Observações adicionais
+
+Resposta de Sucesso (202):
+{
+  "sucesso": true,
+  "task_id": "550e8400-e29b-41d4-a716-446655440000",
+  "status": "processando",
+  "mensagem": "Análise em andamento. Use o task_id para consultar o resultado."
+}
+
+Resposta de Erro (400):
+{
+  "erro": "Modelo do veículo é obrigatório"
+}
+ou
+{
+  "erro": "Ano do veículo é obrigatório"
+}
+ou
+{
+  "erro": "Pelo menos uma imagem é obrigatória"
+}
+
+═══════════════════════════════════════════════════════════════════════════════
+
+3. CONSULTAR ANÁLISE
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Endpoint: GET https://api.gafaspremium.com/analise/<task_id>
+
+Parâmetros:
+  - task_id: ID retornado pela rota /analisar
+
+Resposta - Processando (202):
+{
+  "status": "processando",
+  "mensagem": "Análise ainda em andamento"
+}
+
+Resposta - Concluído (200):
+{
+  "status": "concluido",
+  "analise": "Análise detalhada do veículo incluindo valor de mercado, custos de manutenção, recomendações..."
+}
+
+Resposta - Erro (500):
+{
+  "status": "erro",
+  "erro": "Mensagem de erro"
+}
+
+Resposta - Não Encontrado (404):
+{
+  "erro": "Task ID não encontrado"
+}
+
+═══════════════════════════════════════════════════════════════════════════════
+
+4. HEALTH CHECK
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Endpoint: GET https://api.gafaspremium.com/health
+
+Resposta (200):
+{
+  "status": "ok",
+  "fila": {
+    "tamanho": 2,
+    "workers_ativos": 3
+  }
+}
+
+═══════════════════════════════════════════════════════════════════════════════
+
+FLUXO COMPLETO DE USO:
+
+1. Upload das imagens:
+   - Para cada imagem, fazer POST em /upload
+   - Guardar os links retornados em um array
+
+2. Iniciar análise:
+   - Fazer POST em /analisar com modelo, ano, array de links das imagens e observações
+   - Guardar o task_id retornado
+
+3. Consultar resultado:
+   - Fazer GET em /analise/<task_id> periodicamente (ex: a cada 3 segundos)
+   - Quando status for "concluido", exibir a análise ao usuário
+   - Se status for "processando", continuar consultando
+
+═══════════════════════════════════════════════════════════════════════════════
+
+CÓDIGOS DE STATUS HTTP:
+  - 200: Sucesso
+  - 202: Aceito (análise em processamento)
+  - 400: Erro de validação
+  - 404: Recurso não encontrado
+  - 500: Erro interno do servidor
+
+═══════════════════════════════════════════════════════════════════════════════
+
+OBSERVAÇÕES IMPORTANTES:
+  - As imagens devem ser enviadas primeiro via /upload para obter os links públicos
+  - A análise é processada de forma assíncrona usando filas
+  - Use o task_id retornado para consultar o resultado da análise
+  - O processamento pode levar alguns segundos, implemente polling na rota /analise/<task_id>
+  - Formatos de imagem aceitos: jpg, jpeg, png, gif, webp
+  - Tamanho máximo de imagem: 16MB

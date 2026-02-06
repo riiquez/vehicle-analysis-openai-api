@@ -1,0 +1,14 @@
+services:
+  # Serviço padrão (produção)
+  leilaohack:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: production
+    container_name: leilaohack
+    ports:
+      - "7333:80"
+    restart: unless-stopped
+
+  # Serviço de desenvolvimento
+  
